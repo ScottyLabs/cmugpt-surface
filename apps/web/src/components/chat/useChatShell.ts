@@ -49,7 +49,7 @@ function useChatShellCore() {
   const auth = useAuth();
   const session = useChatSession();
   const mutations = useChatMutations(session);
-  const stream = useStreamController();
+  const stream = useStreamController(session.chatId);
   const attachments = useAttachments();
   const optimistic = useOptimisticMessage({
     chatId: session.chatId,
@@ -62,9 +62,9 @@ function useChatShellCore() {
     profile: auth.user,
   });
   const scroll = useConversationScroll({
-    isStreaming: stream.isStreaming,
+    isStreaming: stream.isStreamingHere,
     messagesLength: session.messages.length,
-    streamingTextLength: stream.streamingText.length,
+    streamingTextLength: stream.isStreamingHere ? stream.streamingText.length : 0,
   });
   return {
     auth,
@@ -81,7 +81,7 @@ function useChatShellCore() {
 function useShellMemory(session: ChatSession, stream: StreamController) {
   const { refetchMessages } = session;
   const chatIdRef = useLatestRef(session.chatId);
-  const messagesRef = useLatestRef(session.messages);
+  const messagesRef = useLatestRef(stream.streamChatId === session.chatId ? session.messages : []);
   useLearnedMemoryChip(stream.isStreaming, chatIdRef, messagesRef, refetchMessages);
   return useMemoryController(chatIdRef, refetchMessages);
 }

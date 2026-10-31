@@ -22,7 +22,8 @@ function useStreamStatus() {
   return { streamStatus, setStreamStatus, clearStreamStatus };
 }
 
-export function useStreamController() {
+export function useStreamController(chatId: string | undefined) {
+  const [streamChatId, setStreamChatId] = useState<string>();
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingText, setStreamingText] = useState("");
   const { streamStatus, setStreamStatus, clearStreamStatus } = useStreamStatus();
@@ -50,6 +51,9 @@ export function useStreamController() {
 
   return {
     isStreaming,
+    isStreamingHere: isStreaming && streamChatId === chatId,
+    streamChatId,
+    setStreamChatId,
     setIsStreaming,
     streamingText,
     streamStatus,
@@ -57,7 +61,7 @@ export function useStreamController() {
     clearStreamStatus,
     streamingCmuMaps,
     setStreamingCmuMaps,
-    streamError,
+    streamError: streamChatId === chatId ? streamError : null,
     setStreamError,
     enqueueStreamingText: (text: string) => {
       buffer.enqueue(text);
