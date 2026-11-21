@@ -2,6 +2,7 @@ import type { RefObject } from "react";
 import { API_BASE_URL } from "@/lib/api/base.ts";
 import { buildOutgoingContent, type PendingAttachment } from "./attachments.ts";
 import { STICKY_SCROLL_THRESHOLD_PX } from "./constants.ts";
+import { settleStoppedTurn, type StreamTurn } from "./stoppedTurn.ts";
 import type { Attachments } from "./useAttachments.ts";
 import type { ConversationScroll } from "./useConversationScroll.ts";
 import type { ChatMutations } from "./useChatMutations.ts";
@@ -36,6 +37,7 @@ export interface SendCtx {
   enqueueStreamingText: (text: string) => void;
   waitForStreamingFlush: () => Promise<void>;
   resetStreamingBuffer: () => void;
+  beginRequest: () => AbortSignal;
 }
 
 export interface SendCtxInput {
@@ -79,6 +81,7 @@ export function buildSendCtx(input: SendCtxInput): SendCtx {
     enqueueStreamingText: stream.enqueueStreamingText,
     waitForStreamingFlush: stream.waitForStreamingFlush,
     resetStreamingBuffer: stream.resetStreamingBuffer,
+    beginRequest: stream.beginRequest,
   };
 }
 
@@ -86,6 +89,7 @@ function postChatMessageStream(
   chatId: string,
   content: string,
   disabledTools: string[],
+  signal: AbortSignal,
 ): Promise<Response> {
   // Cross-origin in production (web on cmugpt.com, API on api.cmugpt.com);
   // credentials carry the session cookie, and the server bridges it to a Bearer.
@@ -94,6 +98,7 @@ function postChatMessageStream(
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ content, disabledTools }),
+    signal,
   });
 }
 
@@ -128,10 +133,20 @@ function parseStreamEvent(line: string): ChatStreamEvent | null {
   }
 }
 
-function applyStreamEvent(ev: ChatStreamEvent, ctx: SendCtx, chatId: string): boolean {
+function messageIdOf(message: unknown): string | null {
+  return typeof message === "object" &&
+    message !== null &&
+    "id" in message &&
+    typeof message.id === "string"
+    ? message.id
+    : null;
+}
+
+function applyStreamEvent(ev: ChatStreamEvent, ctx: SendCtx, turn: StreamTurn): boolean {
   switch (ev.type) {
     case "user":
-      void ctx.refetchMessages(chatId);
+      turn.userMessageId = messageIdOf(ev.message);
+      void ctx.refetchMessages(turn.chatId);
       void ctx.refetchChats();
       return false;
     case "status":
@@ -144,6 +159,7 @@ function applyStreamEvent(ev: ChatStreamEvent, ctx: SendCtx, chatId: string): bo
       ctx.setStreamingCmuMaps(ev.cmuMaps);
       return false;
     case "delta":
+      turn.receivedText = true;
       ctx.clearStreamStatus();
       ctx.enqueueStreamingText(ev.text);
       return false;
@@ -151,14 +167,14 @@ function applyStreamEvent(ev: ChatStreamEvent, ctx: SendCtx, chatId: string): bo
       return true;
     case "error":
       ctx.setStreamError(ev.message);
-      void ctx.refetchMessages(chatId);
+      void ctx.refetchMessages(turn.chatId);
       return false;
     default:
       return false;
   }
 }
 
-async function consumeChatStream(res: Response, ctx: SendCtx, chatId: string): Promise<void> {
+async function consumeChatStream(res: Response, ctx: SendCtx, turn: StreamTurn): Promise<void> {
   if (res.body === null) {
     ctx.setStreamError("No response body");
     return;
@@ -178,7 +194,7 @@ async function consumeChatStream(res: Response, ctx: SendCtx, chatId: string): P
             continue;
           }
           const ev = parseStreamEvent(line);
-          if (ev !== null && applyStreamEvent(ev, ctx, chatId)) {
+          if (ev !== null && applyStreamEvent(ev, ctx, turn)) {
             shouldRefresh = true;
           }
         }
@@ -188,7 +204,7 @@ async function consumeChatStream(res: Response, ctx: SendCtx, chatId: string): P
   await ctx.waitForStreamingFlush();
   if (shouldRefresh) {
     // Load the saved copy of the answer first, so it is on screen ready to replace the live one, then stop streaming. Doing it the other way round would blank the answer out for as long as the request takes.
-    await ctx.refetchMessages(chatId);
+    await ctx.refetchMessages(turn.chatId);
     ctx.setIsStreaming(false);
     ctx.resetStreamingBuffer();
     // This one only updates the chat list in the sidebar. Waiting for it before the swap above would leave the saved answer and the live one on screen together for a full round trip, showing the reply twice.
@@ -249,9 +265,11 @@ export async function runSend(ctx: SendCtx): Promise<void> {
     ctx.setAttachmentHint(e instanceof Error ? e.message : "Could not read attachments.");
     return;
   }
+  const signal = ctx.beginRequest();
+  const turn: StreamTurn = { chatId: activeChatId, userMessageId: null, receivedText: false };
   beginSend(ctx, activeChatId, content);
   try {
-    const res = await postChatMessageStream(activeChatId, content, ctx.disabledTools);
+    const res = await postChatMessageStream(activeChatId, content, ctx.disabledTools, signal);
     if (!res.ok) {
       ctx.setStreamError((await readStreamErrorDetail(res)) || "Request failed");
       ctx.setOptimisticUserMessage(null);
@@ -260,8 +278,12 @@ export async function runSend(ctx: SendCtx): Promise<void> {
       return;
     }
     ctx.clearComposer();
-    await consumeChatStream(res, ctx, activeChatId);
+    await consumeChatStream(res, ctx, turn);
   } catch (e) {
+    if (signal.aborted) {
+      await settleStoppedTurn(ctx, turn);
+      return;
+    }
     const detail = e instanceof Error ? e.message : String(e);
     console.error("send stream failed:", e);
     ctx.setStreamError(`Network error (${detail})`);

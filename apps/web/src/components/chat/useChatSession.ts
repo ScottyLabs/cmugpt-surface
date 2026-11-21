@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { $api } from "@/lib/api/client.ts";
 import { NO_CHAT } from "./constants.ts";
+import type { MessageItem } from "./types.ts";
 import { useLatestRef } from "../../lib/useLatestRef.ts";
 
 const routeApi = getRouteApi("/");
@@ -51,13 +52,12 @@ export function useChatSession() {
 
   const chatIdRef = useLatestRef<string | undefined>(chatId);
 
-  function refetchChatMessages(id: string) {
-    return queryClient.invalidateQueries({
-      queryKey: $api.queryOptions("get", "/chats/{id}/messages", { params: { path: { id } } })
-        .queryKey,
-      exact: true,
-      refetchType: "all",
+  async function refetchChatMessages(id: string): Promise<MessageItem[]> {
+    const { queryKey } = $api.queryOptions("get", "/chats/{id}/messages", {
+      params: { path: { id } },
     });
+    await queryClient.invalidateQueries({ queryKey, exact: true, refetchType: "all" });
+    return queryClient.getQueryData<MessageItem[]>(queryKey) ?? [];
   }
 
   return { navigate, chatId, isNewChatIntent, ...queries, chatIdRef, refetchChatMessages };

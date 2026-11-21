@@ -201,6 +201,7 @@ export const chatService = {
       streamedText,
       streamedCmuMaps,
       streamedSavedMemory,
+      options.signal?.aborted === true,
     );
     // Wait for the title before closing the stream so the client's subsequent refetch can retrieve it.
     await titlePromise;

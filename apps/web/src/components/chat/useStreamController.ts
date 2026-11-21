@@ -22,6 +22,21 @@ function useStreamStatus() {
   return { streamStatus, setStreamStatus, clearStreamStatus };
 }
 
+/** One AbortController per send, so Stop can cancel the request in flight. */
+function useStreamRequest() {
+  const requestRef = useRef<AbortController | null>(null);
+  return {
+    beginRequest: () => {
+      const controller = new AbortController();
+      requestRef.current = controller;
+      return controller.signal;
+    },
+    stopStream: () => {
+      requestRef.current?.abort();
+    },
+  };
+}
+
 export function useStreamController(chatId: string | undefined) {
   const [streamChatId, setStreamChatId] = useState<string>();
   const [isStreaming, setIsStreaming] = useState(false);
@@ -29,6 +44,7 @@ export function useStreamController(chatId: string | undefined) {
   const { streamStatus, setStreamStatus, clearStreamStatus } = useStreamStatus();
   const [streamingCmuMaps, setStreamingCmuMaps] = useState<CmuMapsPayload | null>(null);
   const [streamError, setStreamError] = useState<string | null>(null);
+  const request = useStreamRequest();
   const [buffer] = useState(
     () =>
       new StreamBuffer((chunk) => {
@@ -68,6 +84,7 @@ export function useStreamController(chatId: string | undefined) {
     },
     waitForStreamingFlush: () => buffer.waitForFlush(),
     resetStreamingBuffer,
+    ...request,
   };
 }
 
