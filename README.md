@@ -125,6 +125,7 @@ Declared in [secretspec.toml](./secretspec.toml) and validated at runtime by [`a
 | `ALLOWED_ORIGINS_REGEX` | no (defaults to `https://bark.scottylabs.org`; each deployment's own web site is allowed automatically from `APP_URL`) | Comma-separated web origins allowed to make credentialed requests: exact origins (`https://bark.scottylabs.org`) or patterns anchored with `^` and `$`. The server refuses to start with an unanchored pattern such as `.` |
 | `AGENT_API_URL` | yes (default `https://api.cmugpt-agent.scottylabs.org`) | Base URL of the `cmugpt-agent` service |
 | `AGENT_SHARED_SECRET` | prod only, but strongly recommended locally | App-to-app bearer secret shared with `cmugpt-agent`; **must not** use a `VITE_`-prefixed name or otherwise reach the browser. Generate with `openssl rand -hex 32`. Required to be >=32 chars with no leading/trailing whitespace in production. |
+| `AGENT_PREVIEW_SHARED_SECRET` | no (staging only) | Shared secret of `cmugpt-agent`'s preview deployments, set to the `AGENT_SHARED_SECRET` value from the agent's `preview` profile. When it is set, `/api/dev/agent` can switch a browser to an agent pull request preview. Update it whenever the agent's preview secret changes |
 | `OAUTH_RELAY_URL` | no | Shared "ricochet" OAuth relay callback, used so preview deployments can authenticate without registering their own redirect URI |
 | `PORT` / `SERVER_PORT` | no (default `80`; the `api` process sets `PORT=3001`) | API server port. `PORT` takes precedence. |
 | `APP_URL` | no (set by kennel; default `http://localhost:4173`) | Public URL of this API deployment, used for the OIDC callback and to derive the deployment's own web origin |
@@ -163,6 +164,8 @@ Deployed via ScottyLabs' internal `kennel` platform (see `sites` and `services` 
 
 - Web (SPA) -> `bark.scottylabs.org`
 - API service -> `api.cmugpt.com`
+
+Staging can also send a browser's agent calls to an agent pull request preview, which lets a pull request in `cmugpt-agent` be tested in the web app. [apps/server/README.md](./apps/server/README.md#agent-pull-request-previews) describes how the switch works.
 
 The API compiles to a standalone Deno binary via `deno compile`. The web app reads the API URL at runtime from `PUBLIC_API_URL`, which kennel serves as a [public value](https://docs.kennel.scottylabs.org/guides/deploying/#public-values).
 
