@@ -26,6 +26,9 @@ const envSchema = z.object({
 
   AGENT_API_URL: z.url(),
   AGENT_SHARED_SECRET: z.string().optional(),
+  // Shared secret of the agent's preview deployments, set only on staging.
+  // It enables the agent preview switch at /api/dev/agent.
+  AGENT_PREVIEW_SHARED_SECRET: z.string().optional(),
 });
 
 // Validate `process.env` against our schema and return the result

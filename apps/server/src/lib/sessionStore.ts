@@ -1,6 +1,5 @@
 // Postgres-backed server sessions for the BFF flow, plus short-lived pending-login (PKCE/state) records. The session id is an opaque random token in an httpOnly cookie; Keycloak tokens live only in the DB.
 import crypto from "node:crypto";
-import type { Request } from "express";
 import { eq, lt } from "drizzle-orm";
 import { db } from "../db/index.ts";
 import { authSessions, oidcLoginStates } from "../db/schema.ts";
@@ -30,20 +29,8 @@ function randomId(): string {
   return crypto.randomBytes(32).toString("base64url");
 }
 
-// --- cookie parsing (read-only; res.cookie handles writes) -----------------
-
-export function readCookie(req: Request, name: string): string | undefined {
-  const header = req.headers.cookie;
-  if (header === undefined) return undefined;
-  for (const part of header.split(";")) {
-    const separatorIndex = part.indexOf("=");
-    if (separatorIndex === -1) continue;
-    if (part.slice(0, separatorIndex).trim() === name) {
-      return decodeURIComponent(part.slice(separatorIndex + 1).trim());
-    }
-  }
-  return undefined;
-}
+// readCookie is defined in cookies.ts so that modules can use it without importing the database.
+export { readCookie } from "./cookies.ts";
 
 // --- pending logins --------------------------------------------------------
 

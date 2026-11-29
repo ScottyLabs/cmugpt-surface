@@ -1,6 +1,7 @@
 /** biome-ignore-all lint/style/useNamingConvention: cmugpt-agent uses snake_case JSON */
 import { env } from "../env.ts";
 import { InternalServerError } from "../middlewares/errorHandler.ts";
+import { type AgentTarget, selectedAgentTarget } from "./agentTarget.ts";
 import { agentBodyToResult, isAgentResponseBody, readAgentStream } from "./agentStreamParsing.ts";
 
 interface AgentRequest {
@@ -107,12 +108,23 @@ function buildAgentPayload(request: AgentRequest): AgentPayload {
   return payload;
 }
 
+/** Return the selected agent preview for the current request, or the agent at AGENT_API_URL. */
+function agentTarget(): AgentTarget {
+  return (
+    selectedAgentTarget() ?? {
+      baseUrl: env.AGENT_API_URL.replace(/\/$/u, ""),
+      sharedSecret: env.AGENT_SHARED_SECRET,
+    }
+  );
+}
+
 function buildAgentHeaders(): Record<string, string> {
   const headers: Record<string, string> = {
     "content-type": "application/json",
   };
-  if (env.AGENT_SHARED_SECRET !== undefined && env.AGENT_SHARED_SECRET !== "") {
-    headers["authorization"] = `Bearer ${env.AGENT_SHARED_SECRET}`;
+  const { sharedSecret } = agentTarget();
+  if (sharedSecret !== undefined && sharedSecret !== "") {
+    headers["authorization"] = `Bearer ${sharedSecret}`;
   }
   return headers;
 }
@@ -139,7 +151,7 @@ async function postToAgent(
   request: AgentRequest,
   signal?: AbortSignal,
 ): Promise<Response> {
-  const url = `${env.AGENT_API_URL.replace(/\/$/u, "")}${path}`;
+  const url = `${agentTarget().baseUrl}${path}`;
   const init: RequestInit = {
     method: "POST",
     headers: buildAgentHeaders(),
@@ -157,7 +169,7 @@ async function postToAgent(
 
 /** Fetch an agent path with shared-secret headers, throwing on non-2xx. */
 async function agentFetch(path: string, method: "GET" | "DELETE" = "GET"): Promise<Response> {
-  const url = `${env.AGENT_API_URL.replace(/\/$/u, "")}${path}`;
+  const url = `${agentTarget().baseUrl}${path}`;
   const res = await fetch(url, { method, headers: buildAgentHeaders() });
   if (!res.ok) {
     throw new InternalServerError(await readAgentError(res));
@@ -255,7 +267,7 @@ export async function* streamAgent(
  *  Returns null on any failure so the caller keeps its placeholder title. */
 export async function fetchChatTitle(firstMessage: string): Promise<string | null> {
   try {
-    const url = `${env.AGENT_API_URL.replace(/\/$/u, "")}/agent/title`;
+    const url = `${agentTarget().baseUrl}/agent/title`;
     const res = await fetch(url, {
       method: "POST",
       headers: buildAgentHeaders(),

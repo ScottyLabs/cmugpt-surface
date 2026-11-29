@@ -12,6 +12,8 @@ import { RegisterRoutes } from "../build/routes.ts";
 import { db, pool } from "./db/index.ts";
 import { env } from "./env.ts";
 import { errorHandler } from "./middlewares/errorHandler.ts";
+import { selectAgentPreview } from "./lib/agentTarget.ts";
+import { createAgentPreviewRouter } from "./routes/agentPreviewRoutes.ts";
 import { attachBearerFromSession, authRouter } from "./routes/authRoutes.ts";
 import { isAllowedOrigin } from "./lib/allowedOrigins.ts";
 import { rejectCrossSiteWrites } from "./lib/crossSiteGuard.ts";
@@ -89,6 +91,16 @@ app.use(rejectCrossSiteWrites(isAllowedOrigin));
 // Server-side auth (BFF). authRouter serves /api/auth/login|callback|logout|me (openid-client + ricochet); attachBearerFromSession relays the session's access token downstream as a Bearer so the existing tsoa verifier is unchanged.
 app.use(authRouter);
 app.use(attachBearerFromSession);
+
+// Agent pull request preview selection for staging testers (see lib/agentTarget.ts).
+// Production does not set AGENT_PREVIEW_SHARED_SECRET, so the middleware and router are inactive.
+app.use(selectAgentPreview(env.AGENT_PREVIEW_SHARED_SECRET));
+app.use(
+  createAgentPreviewRouter({
+    previewSecret: env.AGENT_PREVIEW_SHARED_SECRET,
+    appUrl: env.APP_URL,
+  }),
+);
 
 // Create HTTP server with Express app attached
 const server = http.createServer((req, res) => {
