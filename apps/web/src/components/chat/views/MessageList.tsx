@@ -43,7 +43,7 @@ function AssistantMessage({ m }: { m: MessageItem }) {
         rehypePlugins={rehypeMarkdownPlugins}
         components={markdownComponents}
       >
-        {markdownForReactComponent(assistantDisplayContent(m.content, m.cmuMaps))}
+        {markdownForReactComponent(assistantDisplayContent(m.content))}
       </ReactMarkdown>
       {typeof m.confidence === "number" && m.confidence < 0.5 && (
         <p className="mt-2 text-xs text-amber-700">

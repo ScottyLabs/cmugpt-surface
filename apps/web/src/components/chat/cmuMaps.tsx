@@ -9,9 +9,6 @@ import { useLazyMapMount, useReclaimIframeFocus, useScrollSettled } from "./cmuM
 import { CMU_MAPS_ORIGIN, normalizedCmuMapsUrl, prefetchMapDocument } from "./cmuMapsUrl.ts";
 import type { CmuMapsPayload } from "./types.ts";
 
-// Re-exported so markdown.tsx keeps its existing text helper import path.
-export { cmuMapsSuccessText, MAP_FAILURE_CLAIM_RE } from "./cmuMapsText.ts";
-
 /**
  * The map is laid out at 1/MAP_ZOOM of its slot and scaled back down, fitting
  * more of the campus into the card. Deriving both values from one factor

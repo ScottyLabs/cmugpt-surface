@@ -3,8 +3,6 @@ import type ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
-import { cmuMapsSuccessText, MAP_FAILURE_CLAIM_RE } from "./cmuMaps.tsx";
-import type { CmuMapsPayload } from "./types.ts";
 
 /**
  * Map LLM-style `\\[ \\]` / `\\( \\)` delimiters to remark-math syntax.
@@ -52,24 +50,20 @@ export function markdownForReactComponent(raw: unknown, options?: { streaming?: 
   return md;
 }
 
-export function assistantDisplayContent(content: string, cmuMaps?: CmuMapsPayload | null): string {
+export function assistantDisplayContent(content: string): string {
   const trimmed = content.trim();
-  let text = content;
   if (trimmed.startsWith("{")) {
     try {
       const parsed: unknown = JSON.parse(trimmed);
       if (typeof parsed === "object" && parsed !== null && "response_text" in parsed) {
         const responseText = parsed.response_text;
-        text = typeof responseText === "string" ? responseText : content;
+        return typeof responseText === "string" ? responseText : content;
       }
     } catch {
-      text = content;
+      // The answer only looks like JSON, so show it unchanged.
     }
   }
-  if (typeof cmuMaps?.url === "string" && cmuMaps.url !== "" && MAP_FAILURE_CLAIM_RE.test(text)) {
-    return cmuMapsSuccessText(cmuMaps);
-  }
-  return text;
+  return content;
 }
 
 /**

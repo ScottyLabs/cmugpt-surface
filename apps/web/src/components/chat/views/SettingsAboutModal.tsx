@@ -14,8 +14,9 @@ function AboutPanel() {
         </p>
         <p>
           It taps into campus knowledge through MCP tools: CMUMaps for directions, CMUCourses for
-          courses, CMUEats for dining, and CMUGuide for student resources. Each can be turned on or
-          off in Settings, and Bark remembers details you share so future chats feel more personal.
+          courses, CMUEats for dining, CMUGuide for student resources, and CMUBus for bus arrivals.
+          Each can be turned on or off in Settings, and Bark remembers details you share so future
+          chats feel more personal.
         </p>
       </div>
       <div className="mt-8 flex items-center justify-end gap-2 mr-4">

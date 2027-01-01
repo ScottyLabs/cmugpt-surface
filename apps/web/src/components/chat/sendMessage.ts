@@ -26,6 +26,7 @@ export interface SendCtx {
   shouldStickToBottomRef: RefObject<boolean>;
   setStreamError: (value: string | null) => void;
   setStreamStatus: (value: string | null) => void;
+  clearStreamStatus: () => void;
   setStreamingCmuMaps: (value: CmuMapsPayload | null) => void;
   setIsStreaming: (value: boolean) => void;
   setOptimisticUserMessage: (value: OptimisticUserMessage | null) => void;
@@ -67,6 +68,7 @@ export function buildSendCtx(input: SendCtxInput): SendCtx {
     shouldStickToBottomRef: scroll.shouldStickToBottomRef,
     setStreamError: stream.setStreamError,
     setStreamStatus: stream.setStreamStatus,
+    clearStreamStatus: stream.clearStreamStatus,
     setStreamingCmuMaps: stream.setStreamingCmuMaps,
     setIsStreaming: stream.setIsStreaming,
     setOptimisticUserMessage: input.setOptimisticUserMessage,
@@ -140,7 +142,7 @@ function applyStreamEvent(ev: ChatStreamEvent, ctx: SendCtx): boolean {
       ctx.setStreamingCmuMaps(ev.cmuMaps);
       return false;
     case "delta":
-      ctx.setStreamStatus(null);
+      ctx.clearStreamStatus();
       ctx.enqueueStreamingText(ev.text);
       return false;
     case "done":

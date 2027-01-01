@@ -3,8 +3,11 @@
  * prefix on the agent's MCP tool names (`maps_get_path`, `eats_get_all_...`),
  * and the agent drops every tool in a disabled group before binding its
  * toolset, so the model cannot call one at all.
+ *
+ * The Settings toggles in `apps/web/src/components/chat/tools.ts` must use the
+ * same ids, because ids missing here are dropped before the agent sees them.
  */
-export const AGENT_TOOL_IDS = ["maps", "courses", "eats", "guide"] as const;
+export const AGENT_TOOL_IDS = ["maps", "courses", "eats", "guide", "bus"] as const;
 
 export type AgentToolId = (typeof AGENT_TOOL_IDS)[number];
 

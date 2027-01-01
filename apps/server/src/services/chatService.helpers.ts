@@ -1,7 +1,8 @@
-import { and, asc, eq, or } from "drizzle-orm";
+import { and, desc, eq, or } from "drizzle-orm";
 import { db } from "../db/index.ts";
 import { chats, messages } from "../db/schema.ts";
 import { fetchChatTitle } from "../lib/agentClient.ts";
+import { agentUserId } from "../lib/agentUserId.ts";
 import { BadRequestError, NotFoundError } from "../middlewares/errorHandler.ts";
 import type { ChatListItemDto, ChatRow, MessageDto, MessageRow } from "./chatService.types.ts";
 
@@ -75,8 +76,14 @@ async function touchChatAfterUserMessage(chatId: string): Promise<void> {
  * the default title, which leaves the chat unnamed for the next message to
  * claim. The WHERE clause matches only the still-default title, so a manual
  * rename that lands first is never clobbered. */
-export async function upgradeChatTitle(chatId: string, firstMessage: string): Promise<void> {
-  const title = (await fetchChatTitle(firstMessage)) ?? titleFromFirstMessage(firstMessage);
+export async function upgradeChatTitle(
+  chatId: string,
+  userSub: string,
+  firstMessage: string,
+): Promise<void> {
+  const title =
+    (await fetchChatTitle(firstMessage, agentUserId(userSub))) ??
+    titleFromFirstMessage(firstMessage);
   if (title === DEFAULT_CHAT_TITLE) {
     return;
   }
@@ -86,6 +93,8 @@ export async function upgradeChatTitle(chatId: string, firstMessage: string): Pr
     .where(and(eq(chats.id, chatId), eq(chats.title, DEFAULT_CHAT_TITLE)));
 }
 
+/** Load the most recent messages of a chat, oldest first. The agent needs the
+ *  latest context, so a long chat drops its oldest messages. */
 async function fetchMessageHistoryExcluding(
   chatId: string,
   excludeId: string | undefined,
@@ -94,8 +103,9 @@ async function fetchMessageHistoryExcluding(
     .select()
     .from(messages)
     .where(eq(messages.chatId, chatId))
-    .orderBy(asc(messages.createdAt))
+    .orderBy(desc(messages.createdAt))
     .limit(200);
+  history.reverse();
   return history
     .filter((m) => m.id !== excludeId)
     .map((m) => ({ role: m.role, content: m.content }));

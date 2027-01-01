@@ -264,14 +264,15 @@ export async function* streamAgent(
 }
 
 /** Ask the agent for a short chat title from the chat's first user message.
+ *  The cost counts toward the daily limit of `userId`, an id from agentUserId.
  *  Returns null on any failure so the caller keeps its placeholder title. */
-export async function fetchChatTitle(firstMessage: string): Promise<string | null> {
+export async function fetchChatTitle(firstMessage: string, userId: string): Promise<string | null> {
   try {
     const url = `${agentTarget().baseUrl}/agent/title`;
     const res = await fetch(url, {
       method: "POST",
       headers: buildAgentHeaders(),
-      body: JSON.stringify({ query: firstMessage }),
+      body: JSON.stringify({ query: firstMessage, user_id: userId }),
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) {

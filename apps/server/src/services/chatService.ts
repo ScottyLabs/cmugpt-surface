@@ -142,7 +142,7 @@ export const chatService = {
 
     // One-time title upgrade, concurrent with the agent call. The agent moderates the message itself and titles flagged ones "New chat".
     const titlePromise = titledByThisMessage
-      ? upgradeChatTitle(chatId, content.trim()).catch(() => {})
+      ? upgradeChatTitle(chatId, userSub, content.trim()).catch(() => {})
       : undefined;
 
     const preferredModel = await userPreferencesService.getPreferredModel(userSub);
@@ -178,7 +178,7 @@ export const chatService = {
 
     // One-time title upgrade, concurrent with the agent turn: by the time the stream finishes it has almost always resolved, so awaiting it below adds no meaningful latency before the done event. The agent moderates the message itself and titles flagged ones "New chat".
     const titlePromise = titledByThisMessage
-      ? upgradeChatTitle(chatId, content.trim()).catch(() => {})
+      ? upgradeChatTitle(chatId, userSub, content.trim()).catch(() => {})
       : undefined;
 
     const preferredModel = await userPreferencesService.getPreferredModel(userSub);

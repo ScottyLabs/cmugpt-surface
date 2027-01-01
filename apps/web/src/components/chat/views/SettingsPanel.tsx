@@ -1,4 +1,4 @@
-import { BookOpen } from "lucide-react";
+import { BookOpen, Bus } from "lucide-react";
 import { useState } from "react";
 import { CmuMapsIcon } from "@/components/icons/CmuMapsIcon.tsx";
 import { CHAT_TOOLS, type ChatToolOption } from "../tools.ts";
@@ -30,6 +30,9 @@ function ToolIcon({ id, enabled }: { id: string; enabled: boolean }) {
   }
   if (id === "guide") {
     return <BookOpen aria-hidden className={`h-4 w-4 shrink-0 ${tint}`} />;
+  }
+  if (id === "bus") {
+    return <Bus aria-hidden className={`h-4 w-4 shrink-0 ${tint}`} />;
   }
   // A tool added to CHAT_TOOLS without artwork here renders label-only rather than borrowing another tool's icon.
   return null;
