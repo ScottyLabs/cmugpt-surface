@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ChatShellController } from "../useChatShell.ts";
 import { Composer } from "./Composer.tsx";
+import { StreamError } from "./StreamError.tsx";
 
 /**
  * Floats over the bottom of the conversation rather than sitting below it in
@@ -36,11 +37,7 @@ export function ComposerFooter({ c }: { c: ChatShellController }) {
                 Terms of Use
               </Link>
             </p>
-            {stream.streamError !== null && stream.streamError !== "" && (
-              <p className="mx-auto mt-2 max-w-3xl text-center text-red-600 text-xs">
-                {stream.streamError}
-              </p>
-            )}
+            <StreamError stream={stream} />
           </div>
         </>
       )}

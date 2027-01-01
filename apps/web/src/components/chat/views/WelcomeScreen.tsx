@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { ChatShellController } from "../useChatShell.ts";
 import { Composer } from "./Composer.tsx";
+import { StreamError } from "./StreamError.tsx";
 
 // Rotating CMU / ScottyLabs flavored greetings (no em dashes). One is picked at random each time the new-chat screen mounts.
 const NAMED_GREETINGS: ((name: string) => string)[] = [
@@ -39,6 +40,7 @@ export function WelcomeScreen({ c }: { c: ChatShellController }) {
         {greeting}
       </h1>
       <Composer c={c} />
+      <StreamError stream={c.stream} />
     </div>
   );
 }

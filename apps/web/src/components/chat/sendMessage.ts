@@ -30,7 +30,7 @@ export interface SendCtx {
   clearStreamStatus: () => void;
   setStreamingCmuMaps: (value: CmuMapsPayload | null) => void;
   setIsStreaming: (value: boolean) => void;
-  setStreamChatId: (value: string) => void;
+  setStreamChatId: (value: string | undefined) => void;
   setOptimisticUserMessage: (value: OptimisticUserMessage | null) => void;
   setAttachmentHint: (value: string | null) => void;
   clearComposer: () => void;
@@ -221,6 +221,8 @@ async function resolveActiveChatId(ctx: SendCtx): Promise<string | null> {
     void ctx.navigate({ to: "/", search: { chat: row.id, newChat: false } });
     return row.id;
   } catch {
+    // Errors appear only in the chat they belong to. No chat exists yet, so clear the ID left by an earlier response.
+    ctx.setStreamChatId(undefined);
     ctx.setStreamError("Could not start chat");
     return null;
   }

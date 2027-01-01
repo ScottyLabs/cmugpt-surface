@@ -76,8 +76,10 @@ export function Composer({ c }: { c: ChatShellController }) {
         multiline={multiline}
         controlsRef={controlsRef}
         send={send}
-        stop={streaming ? c.stream.stopStream : null}
-        sendDisabled={c.mutations.createChat.isPending || lockedForChat || nothingToSend}
+        stop={c.stream.isStreamingHere ? c.stream.stopStream : null}
+        sendDisabled={
+          streaming || c.mutations.createChat.isPending || lockedForChat || nothingToSend
+        }
       />
     </div>
   );
@@ -118,7 +120,7 @@ function ComposerControls({
   multiline: boolean;
   controlsRef: React.RefObject<HTMLDivElement | null>;
   send: () => Promise<void> | void;
-  /** Set while a response is streaming; the send button becomes Stop. */
+  /** Set while this chat is receiving a response, which turns the send button into Stop. */
   stop: (() => void) | null;
   sendDisabled: boolean;
 }) {
