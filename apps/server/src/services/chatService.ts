@@ -140,7 +140,7 @@ export const chatService = {
       content,
     );
 
-    // One-time title upgrade, concurrent with the agent call. The agent moderates the message itself and titles flagged ones "New chat".
+    // Generate the title concurrently with the chat response. The Agent records title-generation usage and returns "New chat" for flagged messages, which leaves the chat untitled.
     const titlePromise = titledByThisMessage
       ? upgradeChatTitle(chatId, userSub, content.trim()).catch(() => {})
       : undefined;
@@ -176,7 +176,7 @@ export const chatService = {
 
     yield { type: "user", message: messageRowToDto(userRow) };
 
-    // One-time title upgrade, concurrent with the agent turn: by the time the stream finishes it has almost always resolved, so awaiting it below adds no meaningful latency before the done event. The agent moderates the message itself and titles flagged ones "New chat".
+    // Generate the title concurrently with the chat response. The Agent records title-generation usage and returns "New chat" for flagged messages, which leaves the chat untitled.
     const titlePromise = titledByThisMessage
       ? upgradeChatTitle(chatId, userSub, content.trim()).catch(() => {})
       : undefined;
@@ -202,7 +202,7 @@ export const chatService = {
       streamedCmuMaps,
       streamedSavedMemory,
     );
-    // Let the title land before the response closes, so the client's post-stream refetch already sees it.
+    // Wait for the title before closing the stream so the client's subsequent refetch can retrieve it.
     await titlePromise;
   },
 

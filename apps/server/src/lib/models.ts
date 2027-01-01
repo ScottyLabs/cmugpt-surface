@@ -1,15 +1,14 @@
 /**
  * Curated list of LLM models the user can pick from. The `id` is the
- * OpenRouter model slug forwarded to the agent's `/agent/respond` endpoint.
+ * OpenRouter model slug forwarded to the Agent's `/agent/respond` endpoint.
  * Surface UX assumes 4-6 options.
  *
- * Every entry is the current best price-to-performance pick of its provider,
- * and every entry must support tool calling: the agent binds the CMU MCP
- * tools, so a model without tool support cannot answer campus questions. The
- * first entry is the default for new users.
+ * Select models that offer a good balance of cost and response quality. All
+ * listed models must support tool calling, which the Agent needs to retrieve
+ * campus data. The first entry is the default for new users.
  *
- * The agent rejects models that are missing from its ALLOWED_MODELS setting.
- * Deploy the agent first when adding one.
+ * New model IDs must be included in the Agent's `ALLOWED_MODELS` setting before
+ * they are exposed in Surface. Deploy the Agent update first.
  */
 export interface AgentModelOption {
   id: string;

@@ -60,7 +60,7 @@ export function assistantDisplayContent(content: string): string {
         return typeof responseText === "string" ? responseText : content;
       }
     } catch {
-      // The answer only looks like JSON, so show it unchanged.
+      // Preserve the original answer if JSON parsing fails.
     }
   }
   return content;

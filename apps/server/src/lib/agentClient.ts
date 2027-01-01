@@ -263,9 +263,9 @@ export async function* streamAgent(
   yield* readAgentStream(res.body.getReader());
 }
 
-/** Ask the agent for a short chat title from the chat's first user message.
- *  The cost counts toward the daily limit of `userId`, an id from agentUserId.
- *  Returns null on any failure so the caller keeps its placeholder title. */
+/** Request a short chat title based on the user's message. The model usage
+ *  counts toward the daily limit for `userId`, the user's derived Agent user ID.
+ *  Return `null` on failure so the caller can use a fallback title. */
 export async function fetchChatTitle(firstMessage: string, userId: string): Promise<string | null> {
   try {
     const url = `${agentTarget().baseUrl}/agent/title`;
@@ -276,7 +276,7 @@ export async function fetchChatTitle(firstMessage: string, userId: string): Prom
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) {
-      console.warn(`title: agent returned ${res.status}, keeping placeholder`);
+      console.warn(`title: agent returned ${res.status}`);
       return null;
     }
     const data: unknown = await res.json();
@@ -285,7 +285,7 @@ export async function fetchChatTitle(firstMessage: string, userId: string): Prom
     return typeof title === "string" && title.trim() !== "" ? title.trim() : null;
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    console.warn(`title: request failed (${msg}), keeping placeholder`);
+    console.warn(`title: request failed (${msg})`);
     return null;
   }
 }

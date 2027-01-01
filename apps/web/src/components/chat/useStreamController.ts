@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { StreamBuffer } from "./StreamBuffer.ts";
 import type { CmuMapsPayload } from "./types.ts";
 
-/** The status line shown before the answer text arrives. `clearStreamStatus` runs on every delta event, so it skips the state update when no status is showing, which saves a React commit per delta. */
+/** Manage the status shown before streamed answer text arrives. Skip redundant state updates when processing text deltas. */
 function useStreamStatus() {
   const [streamStatus, setStreamStatusState] = useState<string | null>(null);
-  // Holds the latest status set, including one React has not rendered yet. A single network chunk can carry a status event and a delta, so a ref updated after commit (useLatestRef) could miss a status that still needs clearing.
+  // Update the ref synchronously rather than through useLatestRef. A status event and a text delta can arrive in the same network chunk, so the delta may be processed before React commits the new status.
   const streamStatusRef = useRef<string | null>(null);
 
   function setStreamStatus(value: string | null) {

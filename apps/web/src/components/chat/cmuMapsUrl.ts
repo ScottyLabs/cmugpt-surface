@@ -5,31 +5,33 @@
 
 export const CMU_MAPS_ORIGIN = "https://cmumaps.com";
 
-/**
- * The address CMU Maps used before it moved. Saved messages still contain it,
- * and it no longer serves the map.
- */
+/** Legacy CMU Maps origin, retained for compatibility with saved chat messages. */
 const LEGACY_CMU_MAPS_ORIGIN = "https://maps.scottylabs.org";
 
-/** Parse a CMU Maps URL and move it to the current origin. Null for any other site. */
+/**
+ * Accept URLs from the current or legacy CMU Maps origin, rewriting legacy URLs
+ * to the current origin. Return `null` for invalid URLs and unsupported origins.
+ */
 function parseCmuMapsUrl(url: string | null | undefined): URL | null {
   if (url === null || url === undefined || !URL.canParse(url)) {
     return null;
   }
   const parsed = new URL(url);
   if (parsed.origin === LEGACY_CMU_MAPS_ORIGIN) {
-    // Join the strings instead of resolving the path against the origin. A path that starts with "//" would otherwise be read as another host.
+    // Preserve the known origin by concatenating URL components. Resolving a path beginning with `//` would interpret its first segment as a different host.
     return new URL(`${CMU_MAPS_ORIGIN}${parsed.pathname}${parsed.search}${parsed.hash}`);
   }
   return parsed.origin === CMU_MAPS_ORIGIN ? parsed : null;
 }
 
 /**
- * The map URL to embed, or null when it is not on the CMU Maps origin. The
- * origin check is what makes the iframe permissions safe, so every embedded
- * map URL must pass through here. It also moves saved URLs to the current
- * origin and renames the legacy `dest` parameter to `dst`. The agent addresses
- * buildings by code, so waypoints require no rewriting.
+ * Normalize a CMU Maps URL before embedding it. Migrate saved URLs from the
+ * legacy origin to the current one, and convert a non-empty legacy `dest`
+ * parameter to `dst` unless `dst` is already present. Building codes remain
+ * unchanged. Return `null` for invalid URLs and unsupported origins.
+ *
+ * Every embedded map URL must pass through this function. The origin
+ * restriction is required because the map iframe receives additional permissions.
  */
 export function normalizedCmuMapsUrl(url: string | null | undefined): string | null {
   const parsed = parseCmuMapsUrl(url);

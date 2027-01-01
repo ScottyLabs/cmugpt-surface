@@ -68,14 +68,13 @@ async function touchChatAfterUserMessage(chatId: string): Promise<void> {
   await db.update(chats).set({ updatedAt: new Date() }).where(eq(chats.id, chatId));
 }
 
-/** Name an as-yet-unnamed chat from its first message.
+/** Generate a title for an untitled chat.
  *
- * Runs once per chat, concurrently with the agent turn, so the chat shows
- * "New chat" until the generated title arrives. The truncated message is only
- * a fallback for when generation fails, and a flagged message comes back as
- * the default title, which leaves the chat unnamed for the next message to
- * claim. The WHERE clause matches only the still-default title, so a manual
- * rename that lands first is never clobbered. */
+ * Request the title alongside the chat response, using the same Agent user ID
+ * for usage accounting. Fall back to a truncated message if title generation
+ * fails. If the Agent returns "New chat" for a flagged message, leave the chat
+ * untitled so a later message can trigger another attempt. Update the title
+ * only if it is still the default, preserving any concurrent manual rename. */
 export async function upgradeChatTitle(
   chatId: string,
   userSub: string,
@@ -93,8 +92,9 @@ export async function upgradeChatTitle(
     .where(and(eq(chats.id, chatId), eq(chats.title, DEFAULT_CHAT_TITLE)));
 }
 
-/** Load the most recent messages of a chat, oldest first. The agent needs the
- *  latest context, so a long chat drops its oldest messages. */
+/** Select up to 200 recent messages, then restore chronological order and
+ *  exclude the current user message. In longer chats, older messages are
+ *  omitted from the conversation history sent to the Agent. */
 async function fetchMessageHistoryExcluding(
   chatId: string,
   excludeId: string | undefined,
@@ -112,8 +112,8 @@ async function fetchMessageHistoryExcluding(
 }
 
 /** Persist user message, touch the chat, return rows for agent context.
- * `titledByThisMessage` reports that the chat is still unnamed, which is what
- * arms the one-time title generation for this message. */
+ * `titledByThisMessage` is true while the chat still has the default title,
+ * which triggers title generation for this message. */
 export async function prepareAssistantTurn(
   chatId: string,
   userSub: string,

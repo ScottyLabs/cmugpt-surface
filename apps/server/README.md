@@ -16,9 +16,11 @@ The memory manager exposes only durable learned facts and facts the user explici
 
 ## Agent pull request previews
 
-On staging, `AGENT_PREVIEW_SHARED_SECRET` holds the shared secret of the agent's preview deployments. With it set, the server can send a browser's agent calls to the agent preview of a pull request:
+Set `AGENT_PREVIEW_SHARED_SECRET` on staging to enable per-browser routing to Agent pull request previews. This adds two endpoints:
 
-- `GET /api/dev/agent?pr=<number>` checks that `https://cmugpt-agent-agent-pr-<number>.scottylabs.net` is running, sets a 12-hour `agent_preview` cookie, and redirects to the web app. An empty `pr` clears the cookie. Each agent preview's root URL redirects here.
-- `GET /api/dev/agent/status` reports the selected pull request, its deployed commit, and whether it is running. The web app uses it to show a banner with a link back to the staging agent.
+- `GET /api/dev/agent?pr=<number>` checks `/api/health` on the Agent preview at `https://cmugpt-agent-agent-pr-<number>.scottylabs.net`. If the check passes, the server sets an `agent_preview` cookie valid for 12 hours and redirects to the web app. Pass an empty `pr` to clear the selection. Each Agent preview's root URL redirects to this endpoint.
+- `GET /api/dev/agent/status` reports the selected PR, its deployed commit, and whether the preview passes the same health check. The web app uses this information to display the active preview with a link back to the staging Agent.
 
-Requests with the cookie send every agent call to the preview, authenticated with `AGENT_PREVIEW_SHARED_SECRET`. Other requests keep using `AGENT_API_URL`. Chats are stored in this server's database, so the staging agent and the preview share them. Both routes return 404 when `AGENT_PREVIEW_SHARED_SECRET` is unset, as it is in production and in Surface previews.
+With preview routing enabled, requests carrying a valid `agent_preview` cookie use the selected Agent deployment and `AGENT_PREVIEW_SHARED_SECRET`. Other requests use `AGENT_API_URL`. Chat history remains in the Surface database when switching between the staging Agent and a preview.
+
+Both endpoints return 404 when `AGENT_PREVIEW_SHARED_SECRET` is unset. Production and Surface preview deployments leave it unset, so preview selection is disabled there.

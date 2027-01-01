@@ -7,21 +7,21 @@ await test("accepts URLs on the CMU Maps origin", () => {
   assert.equal(normalizedCmuMapsUrl(url), url);
 });
 
-await test("moves saved URLs from the old address to the current one", () => {
+await test("migrates legacy CMU Maps URLs and destination parameters", () => {
   assert.equal(
     normalizedCmuMapsUrl("https://maps.scottylabs.org/WEH?src=GHC&dest=WEH"),
     "https://cmumaps.com/WEH?src=GHC&dst=WEH",
   );
 });
 
-await test("does not read a path that starts with two slashes as another host", () => {
+await test("preserves the trusted origin for paths beginning with double slashes", () => {
   assert.equal(
     normalizedCmuMapsUrl("https://maps.scottylabs.org//example.com/WEH"),
     "https://cmumaps.com//example.com/WEH",
   );
 });
 
-await test("rejects every other URL", () => {
+await test("rejects malformed URLs and unsupported origins", () => {
   const rejected = [
     "https://example.com/WEH",
     "https://cmumaps.com.example.com/WEH",
