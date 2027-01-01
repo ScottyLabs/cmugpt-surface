@@ -13,10 +13,10 @@ function AboutPanel() {
           course to take next.
         </p>
         <p>
-          It taps into campus knowledge through MCP tools: CMUMaps for directions, CMUCourses for
-          courses, CMUEats for dining, CMUGuide for student resources, and CMUBus for bus arrivals.
-          Each can be turned on or off in Settings, and Bark remembers details you share so future
-          chats feel more personal.
+          Bark uses CMUMaps for directions, CMUCourses for course information, CMUEats for dining,
+          CMUGuide for student resources, and the Bus Sign project for PRT bus arrivals near campus.
+          You can choose which tools it uses in Settings. Bark can also remember details you share
+          to help with future conversations.
         </p>
       </div>
       <div className="mt-8 flex items-center justify-end gap-2 mr-4">
@@ -94,9 +94,7 @@ export function SettingsAboutModal({ c }: { c: ChatShellController }) {
     >
       <dialog
         open
-        className={`relative w-[45.5625rem] max-w-full max-h-[85vh] overflow-y-auto rounded-2xl bg-white p-4 sm:p-6 shadow-[0_2px_6px_0_rgba(0,0,0,0.20)] ${
-          isSettings ? "sm:h-[15rem]" : ""
-        }`}
+        className="relative w-[45.5625rem] max-w-full max-h-[85vh] overflow-y-auto rounded-2xl bg-white p-4 sm:p-6 shadow-[0_2px_6px_0_rgba(0,0,0,0.20)]"
       >
         <ModalHeader isSettings={isSettings} onClose={close} />
         {isSettings ? <SettingsPanel c={c} /> : <AboutPanel />}

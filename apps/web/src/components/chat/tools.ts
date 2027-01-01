@@ -1,11 +1,12 @@
 /**
- * CMU tools the user can switch on and off from Settings.
+ * `CHAT_TOOLS` defines the CMU tools shown in Settings.
  *
- * The `id` is what the server forwards to the agent as `disabled_tools`; the
- * agent drops every MCP tool named `<id>_*` before binding the toolset, so a
- * tool switched off here is genuinely uncallable rather than merely discouraged.
- * The server accepts only the ids in `AGENT_TOOL_IDS`
- * (`apps/server/src/lib/agentTools.ts`), so a new toggle must be added there too.
+ * The IDs of disabled tools are sent with each message. The server filters out
+ * unknown IDs and forwards the rest to the Agent as `disabled_tools`. The Agent
+ * then excludes those tool groups from the tools available to the model.
+ *
+ * Each tool ID must also appear in the server's `AGENT_TOOL_IDS` allowlist
+ * (`apps/server/src/lib/agentTools.ts`).
  */
 export interface ChatToolOption {
   id: string;
@@ -17,5 +18,5 @@ export const CHAT_TOOLS: readonly ChatToolOption[] = [
   { id: "courses", label: "CMUCourses" },
   { id: "eats", label: "CMUEats" },
   { id: "guide", label: "CMUGuide" },
-  { id: "bus", label: "CMUBus" },
+  { id: "bus", label: "PRT Buses" },
 ] as const;

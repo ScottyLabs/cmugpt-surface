@@ -34,7 +34,7 @@ function ToolIcon({ id, enabled }: { id: string; enabled: boolean }) {
   if (id === "bus") {
     return <Bus aria-hidden className={`h-4 w-4 shrink-0 ${tint}`} />;
   }
-  // A tool added to CHAT_TOOLS without artwork here renders label-only rather than borrowing another tool's icon.
+  // Render tools without a dedicated icon as text-only labels.
   return null;
 }
 
@@ -82,9 +82,7 @@ function ToolToggleButton({
       }}
       aria-pressed={enabled}
       title={
-        enabled
-          ? `${tool.label} is on. Click to stop the assistant using it`
-          : `${tool.label} is off. Click to let the assistant use it again`
+        enabled ? `${tool.label}: on. Click to disable.` : `${tool.label}: off. Click to enable.`
       }
       className={`flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-[background-color,border-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg-neutral-tertiary ${
         enabled
@@ -108,7 +106,7 @@ function ToolToggleButton({
 function ToolToggles({ c }: { c: ChatShellController }) {
   const { tools } = c;
   return (
-    <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1">
+    <div className="grid auto-rows-fr grid-cols-1 gap-2 sm:grid-cols-3">
       {CHAT_TOOLS.map((tool) => (
         <ToolToggleButton
           key={tool.id}
@@ -130,7 +128,7 @@ export function SettingsPanel({ c }: { c: ChatShellController }) {
         <div className="flex flex-col gap-1">
           <p className="text-left text-sm font-medium text-black">Tools</p>
           <p className="text-left text-xs font-normal text-fg-neutral-secondary">
-            Click a tool to switch it off. While it is off, Bark cannot use it to answer you.
+            Choose which campus tools Bark can use to answer your questions.
           </p>
         </div>
         <ToolToggles c={c} />
